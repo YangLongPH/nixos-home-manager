@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   nixpkgs.config.allowUnfree = true;
@@ -24,14 +24,13 @@
     pkgs.neovim
     pkgs.lazygit
     pkgs.lazydocker
-    pkgs.ghostty
+    # pkgs.ghostty
     pkgs.tmux
 
     # Runtimes & Languages (Node, Rust, Java Temurin)
-    pkgs.nodejs_20       # Cài Node.js (Thay thế hoàn toàn cho nvm/npm trong Nix)
+    pkgs.nodejs_20
     pkgs.rustc
     pkgs.cargo
-    # pkgs.temurin-bin-11  # Eclipse Temurin JDK 11
     pkgs.temurin-bin-21  # Eclipse Temurin JDK 21
     pkgs.terraform
     
@@ -40,6 +39,8 @@
     pkgs.fd
     pkgs.glab            # GitLab CLI
     pkgs.gh              # GitHub CLI 
+    pkgs.ripgrep
+    pkgs.meslo-lg
   ];
 
   programs.zsh = {
@@ -50,16 +51,44 @@
     
     oh-my-zsh = {
       enable = true;
-      plugins = [ "git" "sudo" "zoxide" "fzf" ];
-      theme = "robbyrussell";
+      plugins = [
+        "git"
+        "mvn"
+        "npm"
+        "podman"
+        "tmux"
+        "wd"
+        "command-not-found"
+        "fancy-ctrl-z"
+        "argocd"
+        "docker"
+        "docker-compose"
+        "gh"
+        "sudo"
+        "kubectl"
+        "terraform"
+      ];
     };
 
-    shellAliases = {
-      ll = "ls -l";
-      v = "nvim";
-      g = "lazygit";
-      d = "lazydocker";
-    };
+    plugins = [
+      {
+        name = "powerlevel10k";
+        src = pkgs.zsh-powerlevel10k;
+        file = "share/zsh-powerlevel10k/powerlevel10k.zsh-theme";
+      }
+      {
+        name = "powerlevel10k-config";
+        src = ./p10k-config;
+        file = "p10k.zsh";
+      }
+    ];
+
+    initContent= lib.mkBefore ''
+      # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
+      if [[ -r "''${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-''${USER}.zsh" ]]; then
+        source "''${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-''${USER}.zsh"
+      fi
+    '';
   };
   
   programs.zoxide = {
@@ -79,16 +108,15 @@
   programs.git = {
     enable = true;
     
-    userName = "YangLong";
-    userEmail = "yanglong.ph@gmail.com";
-
-    extraConfig = {
-      init.defaultBranch = "main";
-      core = {
-        editor = "nvim";
+    settings = {
+      user = {
+        name = "YangLong";
+        email = "yanglong.ph@gmail.com";
       };
-      pull = {
-        rebase = true;
+      init = {
+        defaultBranch = "main";
+	core.editor = "nvim";
+	pull.rebase = "true";
       };
     };
 
@@ -102,11 +130,20 @@
     ];
   };
 
+  programs.ghostty = {
+    enable = true;
+    enableZshIntegration = true;
+    settings = {
+      command = "${pkgs.zsh}/bin/zsh --login";
+      theme = "TokyoNight Night";
+    };
+  };
+
   home.file = {
   };
 
   home.sessionVariables = {
-    JAVA_11_HOME = "${pkgs.temurin-bin-11}"; 
+    # JAVA_11_HOME = "${pkgs.temurin-bin-11}"; 
   };
 
   programs.home-manager.enable = true;
